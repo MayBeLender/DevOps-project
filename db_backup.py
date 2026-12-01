@@ -1,3 +1,4 @@
+#!/opt/python_server/.venv/bin/python3
 import argparse
 import os
 import shutil
@@ -13,7 +14,9 @@ def main():
     parser.add_argument("file", type=Path, help="Path to the .dump archive")
     args = parser.parse_args()
 
-    load_dotenv(Path(__file__).resolve().with_name(".env"), override=True)
+    project_dir = Path(__file__).resolve().parent
+    env_file = project_dir / "config" / ".env"
+    load_dotenv(env_file if env_file.is_file() else project_dir / ".env", override=True)
     required = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
     missing = [name for name in required if not os.getenv(name)]
     if missing:

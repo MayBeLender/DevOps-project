@@ -1,3 +1,4 @@
+#!/opt/python_server/.venv/bin/python3
 import json
 import logging
 import os
