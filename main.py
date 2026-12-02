@@ -3,6 +3,8 @@ import json
 import logging
 import os
 import secrets
+import signal
+import threading
 from datetime import datetime
 from http import HTTPStatus
 from http.cookies import SimpleCookie
@@ -13,11 +15,13 @@ import psycopg
 from dotenv import load_dotenv
 from psycopg.rows import dict_row
 
-load_dotenv(Path(__file__).resolve().with_name(".env"), override=True)
+project_dir = Path(__file__).resolve().parent
+env_file = project_dir / "config" / ".env"
+load_dotenv(env_file if env_file.is_file() else project_dir / ".env", override=False)
 logger = logging.getLogger(__name__)
 
-HOST = os.getenv("HOST")
-PORT = int(os.getenv("PORT"))
+HOST = os.getenv("HOST", "127.0.0.1")
+PORT = int(os.getenv("PORT", "8080"))
 SESSIONS = {}
 
 
@@ -45,6 +49,8 @@ def db_connect():
 
 
 class BareSiteHandler(BaseHTTPRequestHandler):
+    timeout = 5
+
     def do_GET(self):
         self.route("GET")
 
@@ -65,6 +71,8 @@ class BareSiteHandler(BaseHTTPRequestHandler):
                 return self.file("html/login.html")
             if self.path == "/health" and method == "GET":
                 return self.file("html/health.html")
+            if self.path == "/ready" and method == "GET":
+                return self.ready()
             if self.path == "/dashboard" and method == "GET":
                 return self.file("html/dashboard.html")
             if self.path == "/styles.css" and method == "GET":
@@ -90,6 +98,14 @@ class BareSiteHandler(BaseHTTPRequestHandler):
             return self.json({"error": "Invalid request data"}, HTTPStatus.BAD_REQUEST)
         except Exception:
             logger.exception("Exception in routing")
+
+    def ready(self):
+        try:
+            with db_connect() as connection:
+                connection.execute("SELECT 1 FROM workshops LIMIT 1")
+        except (psycopg.Error, RuntimeError):
+            return self.json({"status": "unavailable"}, HTTPStatus.SERVICE_UNAVAILABLE)
+        return self.json({"status": "ok"})
 
     def body(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -388,7 +404,7 @@ class BareSiteHandler(BaseHTTPRequestHandler):
             self.json({"deleted": item_id})
 
 
-if __name__ == "__main__":
+def run_server():
     logging.basicConfig(
         filename="./logs/main.log",
         level=logging.INFO,
@@ -397,12 +413,25 @@ if __name__ == "__main__":
     )
 
     server = HTTPServer((HOST, PORT), BareSiteHandler)
-    print(f"Server started at http://{HOST}:{PORT}")
+    logger.info("Server started at http://%s:%s", HOST, PORT)
+
+    def stop(signum, frame):
+        logger.info("Stopping server after signal %s", signum)
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    previous_handlers = {
+        signum: signal.signal(signum, stop) for signum in (signal.SIGTERM, signal.SIGINT)
+    }
 
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         logger.warning("Server stopped via KeyboardInterrupt")
     finally:
-        logger.info("Server closed")
         server.server_close()
+        for signum, handler in previous_handlers.items():
+            signal.signal(signum, handler)
+        logger.info("Server closed")
+
+if __name__ == "__main__":
+    run_server()

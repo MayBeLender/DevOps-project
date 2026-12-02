@@ -14,10 +14,9 @@ if config.config_file_name is not None:
 
 
 def database_url():
-    # Match main.py: prefer config/.env and keep the root .env as a fallback.
     project_dir = Path(__file__).resolve().parents[1]
     env_file = project_dir / "config" / ".env"
-    load_dotenv(env_file if env_file.is_file() else project_dir / ".env", override=True)
+    load_dotenv(env_file if env_file.is_file() else project_dir / ".env", override=False)
     required = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
     missing = [name for name in required if not os.getenv(name)]
     if missing:
