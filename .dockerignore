@@ -1,0 +1,19 @@
+# Allow only build inputs. Never send .env, dumps or local data.
+**
+!Dockerfile
+!.dockerignore
+!compose.yaml
+!requirements.container.lock
+!requirements.check.lock
+!pyproject.toml
+!main.py
+!db_backup.py
+!alembic.ini
+!migrations/*.py
+!migrations/versions/*.py
+!html/*.html
+!css/*.css
+!scripts/*.py
+!tests/*.py
+**/__pycache__/
+**/*.pyc

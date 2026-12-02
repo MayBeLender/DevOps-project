@@ -1,3 +1,4 @@
+#!/opt/python_server/.venv/bin/python3
 from alembic import op
 
 revision = "004"

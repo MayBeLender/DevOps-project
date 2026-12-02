@@ -1,3 +1,4 @@
+#!/opt/python_server/.venv/bin/python3
 import importlib
 import os
 from pathlib import Path

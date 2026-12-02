@@ -1,0 +1,130 @@
+name: devops-project
+
+x-app: &app
+  image: ${APP_IMAGE:-devops-app:local}
+  platform: linux/amd64
+  build:
+    context: .
+    target: runtime
+    args:
+      APP_REVISION: ${APP_REVISION:-development}
+  user: "10001:10001"
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 0.5
+  mem_limit: 256m
+  pids_limit: 64
+  stop_grace_period: 20s
+  environment: &environment
+    HOST: 0.0.0.0
+    PORT: "8080"
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: ${DB_NAME:-workshops}
+    DB_USER: ${DB_USER:-workshops}
+    DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.container}
+  networks: [backend]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  db:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    platform: linux/amd64
+    user: "999:999"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-workshops}
+      POSTGRES_USER: ${DB_USER:-workshops}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.container}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command: [postgres, -c, shared_buffers=128MB, -c, max_connections=30, -c, work_mem=2MB]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+      - /var/run/postgresql:size=16m,uid=999,gid=999,mode=0775
+    shm_size: 128m
+    cpus: 1.0
+    mem_limit: 512m
+    pids_limit: 128
+    stop_grace_period: 30s
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+    networks: [backend]
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  migrate:
+    <<: *app
+    command: [python, -m, alembic, upgrade, head]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - target: 8080
+        published: ${APP_PORT:-8080}
+        host_ip: ${APP_BIND:-127.0.0.1}
+        protocol: tcp
+    networks: [frontend, backend]
+    healthcheck:
+      test: [CMD, python, scripts/healthcheck.py]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  checks:
+    <<: *app
+    image: ${APP_IMAGE:-devops-app:local}-checks
+    build:
+      context: .
+      target: checks
+      args:
+        APP_REVISION: ${APP_REVISION:-development}
+    profiles: [tools]
+    restart: "no"
+    cpus: 1.0
+    mem_limit: 512m
+    environment:
+      <<: *environment
+      TEST_DB_HOST: db
+      TEST_DB_PORT: "5432"
+      TEST_DB_NAME: test_container
+      TEST_DB_USER: ${DB_USER:-workshops}
+      TEST_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.container}
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
