@@ -406,7 +406,6 @@ class BareSiteHandler(BaseHTTPRequestHandler):
 
 def run_server():
     logging.basicConfig(
-        filename="./logs/main.log",
         level=logging.INFO,
         format="[%(asctime)s] %(levelname)s [%(name)s.%(funcName)s:%(lineno)d] %(message)s",
         datefmt="%d/%b/%Y %H:%M:%S",
