@@ -138,7 +138,7 @@ def backup(compose, path):
 
 
 def restore(compose, path):
-    with path.open("rb") as archive:
+    with path.open("rb", buffering=0) as archive:
         require(archive.read(5) == b"PGDMP", "Expected a PostgreSQL custom-format archive")
         archive.seek(0)
         compose(

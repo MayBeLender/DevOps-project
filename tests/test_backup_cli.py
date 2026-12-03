@@ -1,11 +1,14 @@
 #!/opt/python_server/.venv/bin/python3
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 import db_backup
+from scripts.containers import restore
 
 
 class BackupCliTests(unittest.TestCase):
@@ -45,3 +48,40 @@ class BackupCliTests(unittest.TestCase):
                 db_backup.main()
             self.assertEqual(error.exception.code, 2)
             run.assert_not_called()
+
+
+class ContainerRestoreTests(unittest.TestCase):
+    def test_subprocess_receives_entire_binary_archive_after_header_validation(self):
+        for size in (1, 1024):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary) / "backup with spaces.dump"
+                data = b"PGDMP" + bytes(range(256)) * size
+                path.write_bytes(data)
+                received = []
+
+                def consume_archive(*args, stdin, received=received):
+                    # Exercise the OS file descriptor, just like Docker/pg_restore.
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            "-c",
+                            "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())",
+                        ],
+                        stdin=stdin,
+                        capture_output=True,
+                        check=True,
+                        timeout=15,
+                    )
+                    received.append(result.stdout)
+
+                restore(Mock(side_effect=consume_archive), path)
+                self.assertEqual(received, [data])
+
+    def test_invalid_archive_is_rejected_before_starting_restore(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "invalid.dump"
+            path.write_bytes(b"not a PostgreSQL archive")
+            compose = Mock()
+            with self.assertRaisesRegex(ValueError, "Expected a PostgreSQL custom-format archive"):
+                restore(compose, path)
+            compose.assert_not_called()
