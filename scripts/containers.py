@@ -4,7 +4,9 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
+
+# Required to run Docker commands without a host command shell.
+import subprocess  # nosec B404
 import tempfile
 import uuid
 from pathlib import Path
@@ -18,11 +20,13 @@ PG_CONNECTION = '-h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 
 def run(args, *, env=None, capture=False, input=None, stdout=None, stdin=None, timeout=900):
+    # Callers use the resolved Docker executable and separate command arguments.
     return subprocess.run(  # nosec B603
         args,
         cwd=ROOT,
         env=env,
         check=True,
+        shell=False,
         input=input,
         stdin=stdin,
         stdout=subprocess.PIPE if capture else stdout,

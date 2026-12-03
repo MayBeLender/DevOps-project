@@ -432,5 +432,6 @@ def run_server():
             signal.signal(signum, handler)
         logger.info("Server closed")
 
+
 if __name__ == "__main__":
     run_server()

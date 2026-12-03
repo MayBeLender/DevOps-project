@@ -32,7 +32,7 @@ class BackupCliTests(unittest.TestCase):
             self.assertEqual(command[0], "/trusted/pg_dump")
             self.assertEqual(command[-2:], ["--file", str(archive)])
             self.assertEqual(run.call_args.kwargs["env"]["PGPASSWORD"], settings["DB_PASSWORD"])
-            self.assertNotIn("shell", run.call_args.kwargs)
+            self.assertIs(run.call_args.kwargs["shell"], False)
 
     def test_missing_database_settings_fail_before_starting_client(self):
         with (
