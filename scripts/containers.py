@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 import uuid
 from pathlib import Path
@@ -91,6 +91,12 @@ def source_fingerprint():
         ".gitattributes",
         "compose.yaml",
         "Makefile",
+        ".gitlab-ci.yml",
+        ".gitlab/CODEOWNERS",
+        ".gitlab/acceptance-baseline.json",
+        ".gitlab/Dockerfile.tools",
+        ".gitlab/Dockerfile.backup",
+        ".gitlab/ci.sh",
         "requirements.container.lock",
         "requirements.check.lock",
         "pyproject.toml",
