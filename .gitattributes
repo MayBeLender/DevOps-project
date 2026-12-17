@@ -1,6 +1,13 @@
 *.py text eol=lf
 *.sh text eol=lf
 *.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
 *.lock text eol=lf
 Dockerfile text eol=lf
 Makefile text eol=lf
+.dockerignore text eol=lf
+pyproject.toml text eol=lf
+.gitlab/CODEOWNERS text eol=lf
+.gitlab/Dockerfile.tools text eol=lf
+.gitlab/Dockerfile.backup text eol=lf

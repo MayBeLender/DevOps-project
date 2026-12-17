@@ -213,6 +213,10 @@ tempCodeRunnerFile.py
 # Ruff stuff:
 .ruff_cache/
 reports/
+.buildx-cache/
+.buildx-cache-next/
+ci-images.tar.gz
+runtime-image.tar.gz
 
 # PyPI configuration file
 .pypirc
