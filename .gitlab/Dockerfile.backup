@@ -1,0 +1,9 @@
+FROM postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y make python3 python3-dotenv \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /workspace \
+    && chown 10001:10001 /workspace
+USER 10001:10001
+WORKDIR /workspace
