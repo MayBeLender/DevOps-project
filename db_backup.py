@@ -2,7 +2,7 @@
 import argparse
 import os
 import shutil
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -62,7 +62,7 @@ def main():
         )
     command[0] = executable
     try:
-        result = subprocess.run(command, env=env, check=False)
+        result = subprocess.run(command, env=env, check=False)  # nosec B603
     except FileNotFoundError:
         parser.error(
             f"{command[0]} was not found. Install PostgreSQL client tools and add them to PATH."
