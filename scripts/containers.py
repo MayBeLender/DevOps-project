@@ -4,8 +4,6 @@ import hashlib
 import json
 import os
 import shutil
-
-# Required to run Docker commands without a host command shell.
 import subprocess  # nosec B404
 import tempfile
 import uuid
@@ -95,6 +93,12 @@ def source_fingerprint():
         ".gitattributes",
         "compose.yaml",
         "Makefile",
+        ".gitlab-ci.yml",
+        ".gitlab/CODEOWNERS",
+        ".gitlab/acceptance-baseline.json",
+        ".gitlab/Dockerfile.tools",
+        ".gitlab/Dockerfile.backup",
+        ".gitlab/ci.sh",
         "requirements.container.lock",
         "requirements.check.lock",
         "pyproject.toml",

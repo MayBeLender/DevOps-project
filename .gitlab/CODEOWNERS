@@ -1,0 +1,12 @@
+[Acceptance] @MayBeLender
+/.gitlab-ci.yml
+/.gitlab/**
+/tests/**
+/Makefile
+/pyproject.toml
+/Dockerfile
+/.dockerignore
+/requirements*.lock
+/scripts/ci_policy.py
+/scripts/container_policy.py
+/scripts/containers.py

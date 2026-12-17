@@ -2,8 +2,6 @@
 import argparse
 import os
 import shutil
-
-# Required to run the fixed PostgreSQL client tools without a command shell.
 import subprocess  # nosec B404
 from pathlib import Path
 
@@ -64,8 +62,7 @@ def main():
         )
     command[0] = executable
     try:
-        # Executable is pg_dump/pg_restore from shutil.which; file is a separate argument.
-        result = subprocess.run(command, env=env, check=False, shell=False)  # nosec B603
+        result = subprocess.run(command, env=env, check=False)  # nosec B603
     except FileNotFoundError:
         parser.error(
             f"{command[0]} was not found. Install PostgreSQL client tools and add them to PATH."

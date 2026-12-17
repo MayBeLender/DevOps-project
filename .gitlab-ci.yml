@@ -1,0 +1,159 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH'
+    - when: never
+
+stages:
+  - prepare
+  - style
+  - test
+  - migrate
+  - backup
+  - security
+  - container
+  - build
+  - image_security
+  - publish
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: overlay2
+
+default:
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+      command: ["--tls=false"]
+  before_script:
+    - sh .gitlab/ci.sh wait
+
+prepare_checks:
+  stage: prepare
+  script: sh .gitlab/ci.sh prepare
+  cache:
+    key: "buildx-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .buildx-cache/
+    policy: pull-push
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - ci-images.tar.gz
+
+style:
+  stage: style
+  dependencies: [prepare_checks]
+  variables:
+    GIT_DEPTH: "0"
+  script: sh .gitlab/ci.sh style
+  artifacts:
+    when: always
+    paths:
+      - reports/ci-policy.json
+
+tests:
+  stage: test
+  dependencies: [prepare_checks]
+  script: sh .gitlab/ci.sh test
+  artifacts:
+    when: always
+    paths:
+      - reports/tests.xml
+      - reports/coverage.xml
+      - reports/coverage/
+    reports:
+      junit: reports/tests.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: reports/coverage.xml
+
+migrations:
+  stage: migrate
+  dependencies: [prepare_checks]
+  script: sh .gitlab/ci.sh migrate
+  artifacts:
+    when: always
+    paths:
+      - reports/migrations.txt
+
+backup_restore:
+  stage: backup
+  dependencies: [prepare_checks]
+  script: sh .gitlab/ci.sh backup
+  artifacts:
+    when: always
+    paths:
+      - reports/backup-result.txt
+
+sast:
+  stage: security
+  dependencies: [prepare_checks]
+  script: sh .gitlab/ci.sh sast
+  artifacts:
+    when: always
+    paths:
+      - reports/bandit.json
+
+secret_scan:
+  stage: security
+  dependencies: []
+  variables:
+    GIT_DEPTH: "0"
+  script: sh .gitlab/ci.sh secrets
+  artifacts:
+    when: always
+    paths:
+      - reports/secrets.sarif
+
+dependency_scan:
+  stage: security
+  dependencies: []
+  script: sh .gitlab/ci.sh dependencies
+  artifacts:
+    when: always
+    paths:
+      - reports/dependencies.json
+
+container_check:
+  stage: container
+  dependencies: [prepare_checks]
+  script: sh .gitlab/ci.sh container
+  artifacts:
+    when: always
+    paths:
+      - reports/container-check.json
+
+build_image:
+  stage: build
+  dependencies: []
+  script: sh .gitlab/ci.sh build
+  cache:
+    key: "buildx-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .buildx-cache/
+    policy: pull
+  artifacts:
+    expire_in: 1 day
+    paths:
+      - runtime-image.tar.gz
+
+image_scan:
+  stage: image_security
+  dependencies: [build_image]
+  script: sh .gitlab/ci.sh image-scan
+  artifacts:
+    when: always
+    paths:
+      - reports/image-vulnerabilities.json
+
+publish_image:
+  stage: publish
+  dependencies: [build_image]
+  script: sh .gitlab/ci.sh publish
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: on_success
+    - when: never

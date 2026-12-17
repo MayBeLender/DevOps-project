@@ -31,11 +31,16 @@ HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=6 CMD ["pyt
 CMD ["python", "main.py"]
 
 FROM runtime AS checks
+USER root
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y make
+USER 10001:10001
 COPY --chown=10001:10001 requirements.check.lock ./
 RUN python -m pip install --no-cache-dir --no-compile --only-binary=:all: --require-hashes --no-deps -r requirements.check.lock \
     && python -m pip check
-COPY --chown=10001:10001 --chmod=0755 tests/*.py ./tests/
-COPY --chown=10001:10001 --chmod=0755 scripts/*.py ./scripts/
-COPY --chown=10001:10001 pyproject.toml compose.yaml Dockerfile .dockerignore requirements.container.lock ./
+COPY --chown=10001:10001 tests/*.py ./tests/
+COPY --chown=10001:10001 scripts/*.py ./scripts/
+COPY --chown=10001:10001 pyproject.toml compose.yaml Dockerfile .dockerignore requirements.container.lock Makefile .gitlab-ci.yml ./
+COPY --chown=10001:10001 .gitlab/CODEOWNERS .gitlab/acceptance-baseline.json .gitlab/Dockerfile.tools .gitlab/Dockerfile.backup .gitlab/ci.sh ./.gitlab/
 ENV COVERAGE_FILE=/tmp/.coverage RUFF_CACHE_DIR=/tmp/ruff
 CMD ["python", "-m", "pytest", "-o", "addopts=", "-p", "no:cacheprovider", "--cov=main", "--cov=db_backup", "--cov=migrations", "--cov-branch", "--cov-report=term-missing"]
