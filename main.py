@@ -406,7 +406,6 @@ class BareSiteHandler(BaseHTTPRequestHandler):
 
 def run_server():
     logging.basicConfig(
-        filename="./logs/main.log",
         level=logging.INFO,
         format="[%(asctime)s] %(levelname)s [%(name)s.%(funcName)s:%(lineno)d] %(message)s",
         datefmt="%d/%b/%Y %H:%M:%S",
@@ -432,6 +431,7 @@ def run_server():
         for signum, handler in previous_handlers.items():
             signal.signal(signum, handler)
         logger.info("Server closed")
+
 
 if __name__ == "__main__":
     run_server()

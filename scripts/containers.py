@@ -18,11 +18,13 @@ PG_CONNECTION = '-h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
 
 def run(args, *, env=None, capture=False, input=None, stdout=None, stdin=None, timeout=900):
+    # Callers use the resolved Docker executable and separate command arguments.
     return subprocess.run(  # nosec B603
         args,
         cwd=ROOT,
         env=env,
         check=True,
+        shell=False,
         input=input,
         stdin=stdin,
         stdout=subprocess.PIPE if capture else stdout,
@@ -140,7 +142,7 @@ def backup(compose, path):
 
 
 def restore(compose, path):
-    with path.open("rb") as archive:
+    with path.open("rb", buffering=0) as archive:
         require(archive.read(5) == b"PGDMP", "Expected a PostgreSQL custom-format archive")
         archive.seek(0)
         compose(

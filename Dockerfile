@@ -18,12 +18,13 @@ RUN python -m pip install --no-cache-dir --no-compile --only-binary=:all: --requ
 FROM base AS runtime
 ARG APP_REVISION=development
 LABEL org.opencontainers.image.revision=$APP_REVISION
-COPY --chown=10001:10001 main.py db_backup.py alembic.ini ./
-COPY --chown=10001:10001 migrations/*.py ./migrations/
-COPY --chown=10001:10001 migrations/versions/*.py ./migrations/versions/
+COPY --chown=10001:10001 --chmod=0755 main.py db_backup.py ./
+COPY --chown=10001:10001 alembic.ini ./
+COPY --chown=10001:10001 --chmod=0755 migrations/*.py ./migrations/
+COPY --chown=10001:10001 --chmod=0755 migrations/versions/*.py ./migrations/versions/
 COPY --chown=10001:10001 html/*.html ./html/
 COPY --chown=10001:10001 css/*.css ./css/
-COPY --chown=10001:10001 scripts/healthcheck.py ./scripts/healthcheck.py
+COPY --chown=10001:10001 --chmod=0755 scripts/healthcheck.py ./scripts/healthcheck.py
 EXPOSE 8080
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=6 CMD ["python", "scripts/healthcheck.py"]
